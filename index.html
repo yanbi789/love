@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>💌 Gesture Love & Birthday</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { height: 100%; }
+        body {
+            background: linear-gradient(135deg, #fff5f8 0%, #ffeef5 100%);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            overflow: hidden;
+            min-height: 100vh;
+            position: fixed;
+            inset: 0;
+        }
+        #video {
+            position: fixed; top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            transform: scaleX(-1);
+            opacity: 0; z-index: -1; object-fit: cover;
+        }
+        #canvas {
+            display: block; width: 100vw; height: 100vh;
+            position: fixed; top: 0; left: 0; z-index: 1;
+        }
+        #fx {
+            position: fixed; inset: 0; z-index: 7; pointer-events: none;
+        }
+        .ui-wrap {
+            position: fixed; top: 16px; left: 16px; right: 16px; z-index: 10;
+            color: #b84f88;
+            background: rgba(255,255,255,0.88);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            padding: 16px 18px; border-radius: 20px;
+            box-shadow: 0 8px 30px rgba(232,136,184,0.2);
+            max-width: 440px;
+        }
+        h1 { font-size: 20px; margin-bottom: 12px; }
+        .input-row { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+        label { font-size: 15px; white-space: nowrap; }
+        input {
+            flex: 1; padding: 9px 12px;
+            border: 1px solid #e8a8c8; border-radius: 12px; background: #fff;
+            font-size: 16px; color: #994477; outline: none;
+        }
+        input:focus { border-color: #e888b8; }
+        .btn-group { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+        button {
+            padding: 10px 18px;
+            background: linear-gradient(135deg, #e888b8, #d66f9f);
+            color: white; border: none; border-radius: 14px;
+            font-size: 15px; cursor: pointer; transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(214,111,159,0.3);
+        }
+        button.alt { background: linear-gradient(135deg, #ffb35c, #ff8a3d); box-shadow: 0 4px 12px rgba(255,138,61,0.3); }
+        button:hover { transform: translateY(-2px); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .tip { font-size: 13px; color: #c76a9b; line-height: 1.7; }
+        .status { font-size: 13px; color: #d66f9f; margin-top: 8px; min-height: 18px; word-break: break-word; }
+        .big-text {
+            position: fixed; inset: 0; display: grid; place-items: center;
+            font-size: clamp(1.8rem, 11vw, 5rem); font-weight: 700;
+            color: #ff5f9e; text-shadow: 0 0 30px #ffb8d6, 0 0 60px rgba(255,184,214,0.5);
+            pointer-events: none; z-index: 8; animation: popIn 0.4s ease;
+            padding: 20px; text-align: center;
+        }
+        @keyframes popIn { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .particle { position: fixed; font-size: 24px; pointer-events: none; z-index: 6; will-change: transform, opacity; }
+        .guide-panel {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: rgba(255,255,255,0.88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            padding: 12px 18px; border-radius: 20px;
+            display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;
+            z-index: 10; font-size: 13px; color: #b84f88;
+            box-shadow: 0 6px 24px rgba(232,136,184,0.18); max-width: 92vw;
+        }
+        .guide-item { display: flex; align-items: center; gap: 6px; }
+
+        /* ===== Birthday cake overlay ===== */
+        .cake-scene {
+            position: fixed; inset: 0; z-index: 20;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            background: radial-gradient(ellipse at center, rgba(30,20,50,0.92), rgba(8,6,20,0.98));
+        }
+        .cake-scene.show { display: flex; }
+        .cake-title { color: #ffd98a; font-size: clamp(1.4rem,7vw,2.4rem); font-weight:700; margin-bottom: 8px; text-shadow: 0 0 20px #ff9a3d; }
+        .cake-sub { color: #ffd9e6; font-size: 14px; margin-bottom: 24px; }
+        .cake-wrap { position: relative; width: min(78vw, 360px); }
+        .cake-emoji { font-size: clamp(6rem, 30vw, 11rem); line-height: 1; text-align: center; filter: drop-shadow(0 10px 24px rgba(0,0,0,0.5)); }
+        .candles { position: absolute; top: -6%; left: 50%; transform: translateX(-50%); display: flex; gap: 26px; }
+        .candle { position: relative; width: 10px; height: 46px; }
+        .candle .stick { position: absolute; bottom: 0; width: 10px; height: 40px; border-radius: 4px; background: repeating-linear-gradient(45deg,#ff9db8,#ff9db8 6px,#fff 6px,#fff 12px); }
+        .flame { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); width: 14px; height: 22px; border-radius: 50% 50% 50% 50%/60% 60% 40% 40%;
+            background: radial-gradient(circle at 50% 70%, #fff6b0, #ffb347 55%, #ff7b39);
+            box-shadow: 0 0 18px 6px rgba(255,180,80,0.7);
+            animation: flicker 0.18s infinite alternate; transform-origin: bottom center; }
+        @keyframes flicker { from { transform: translateX(-50%) scaleY(1) rotate(-3deg); } to { transform: translateX(-50%) scaleY(1.15) rotate(3deg); } }
+        .flame.out { display: none; }
+        .cake-hint { color: #cfe3ff; font-size: 14px; margin-top: 26px; text-align: center; padding: 0 24px; }
+        .cake-close { position: absolute; top: 18px; right: 18px; background: rgba(255,255,255,0.15); }
+    </style>
+</head>
+<body>
+    <video id="video" autoplay muted playsinline></video>
+    <canvas id="canvas"></canvas>
+    <canvas id="fx"></canvas>
+
+    <div class="ui-wrap">
+        <h1>💌 Gesture Love & Birthday</h1>
+        <div class="input-row">
+            <label>Name:</label>
+            <input id="nameIn" value="you" placeholder="Enter their name">
+        </div>
+        <div class="btn-group">
+            <button id="startBtn">Start Camera</button>
+            <button id="cakeBtn" class="alt" disabled>🎂 Birthday Cake</button>
+            <button id="muteBtn">Mute</button>
+        </div>
+        <div class="tip">Pinch fingertips to trigger. Left index = I love you · Left ring = very much · Left pinky = Kiss · Right index/middle = Happy birthday · Right pinky = Bloom.</div>
+        <div class="status" id="status">Waiting…</div>
+    </div>
+
+    <div class="guide-panel">
+        <div class="guide-item">🤚 Left index: I love you 💖</div>
+        <div class="guide-item">🤚 Left ring: very much 🌟</div>
+        <div class="guide-item">👆 Left pinky: Kiss 💋</div>
+        <div class="guide-item">🤚 Right index/middle: Happy birthday to you 🎂</div>
+        <div class="guide-item">👆 Right pinky: Bloom 🌸</div>
+        <div class="guide-item">🎂 Tap cake button → wave hand to blow candles → fireworks!</div>
+    </div>
+
+    <div id="bigText" class="big-text" style="display:none"></div>
+
+    <!-- Birthday cake scene -->
+    <div id="cakeScene" class="cake-scene">
+        <button id="cakeClose" class="cake-close">✕</button>
+        <div class="cake-title">🎂 Happy Birthday!</div>
+        <div class="cake-sub">Wave your hand in front of the candles to blow them out</div>
+        <div class="cake-wrap">
+            <div class="candles" id="candles">
+                <div class="candle"><div class="flame"></div><div class="stick"></div></div>
+                <div class="candle"><div class="flame"></div><div class="stick"></div></div>
+                <div class="candle"><div class="flame"></div><div class="stick"></div></div>
+            </div>
+            <div class="cake-emoji">🎂</div>
+        </div>
+        <div class="cake-hint" id="cakeHint">Raise your hand toward the candles to blow them out…</div>
+    </div>
+
+    <script type="module">
+        const CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+        import { HandLandmarker, FilesetResolver } from CDN + "/vision_bundle.mjs";
+
+        const sensitivity = 0.08;
+        const cooldown = 350;
+        let lastTrigger = 0;
+        let audioCtx = null;
+        let muted = false;
+        let handLandmarker = null;
+        let running = false;
+        let cameraStarted = false;
+
+        // cake state
+        let cakeOpen = false;
+        let candlesLit = true;
+        let lastWaveX = null;
+        let waveCount = 0;
+        let lastWaveTime = 0;
+
+        const video = document.getElementById("video");
+        const canvas = document.getElementById("canvas");
+        const ctx = canvas.getContext("2d");
+        const fx = document.getElementById("fx");
+        const fctx = fx.getContext("2d");
+        const nameIn = document.getElementById("nameIn");
+        const startBtn = document.getElementById("startBtn");
+        const cakeBtn = document.getElementById("cakeBtn");
+        const muteBtn = document.getElementById("muteBtn");
+        const bigTextEl = document.getElementById("bigText");
+        const statusEl = document.getElementById("status");
+        const cakeScene = document.getElementById("cakeScene");
+        const cakeHint = document.getElementById("cakeHint");
+        const candlesEl = document.getElementById("candles");
+
+        function setStatus(msg) { statusEl.innerText = msg; }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            fx.width = window.innerWidth; fx.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener("resize", resizeCanvas);
+
+        // ===== Web Audio =====
+        function initAudio() { if (audioCtx) return; audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        function playTone(freq, dur, type = "sine", volume = 0.22) {
+            if (muted || !audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type; osc.frequency.value = freq;
+            gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + dur);
+        }
+        function playKiss() { playTone(920, 0.08, "triangle"); setTimeout(() => playTone(1150, 0.06, "triangle"), 40); }
+        function playSpark() { for (let i = 0; i < 8; i++) setTimeout(() => playTone(600 + i * 75, 0.05, "square", 0.12), i * 18); }
+        function playBloom() { playTone(340, 0.25, "sine"); playTone(420, 0.2, "sine"); }
+        function playBlow() { playTone(220, 0.4, "sawtooth", 0.08); }
+
+        // ===== Speech =====
+        function speak(text) {
+            if (!window.speechSynthesis) return;
+            speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = "en-US";
+            const voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith("en-US"));
+            if (voices.length) utter.voice = voices[0];
+            utter.rate = 0.95; utter.pitch = 1.1;
+            speechSynthesis.speak(utter);
+        }
+
+        // ===== Text pop =====
+        function showBig(text, ms = 2400) {
+            bigTextEl.innerText = text;
+            bigTextEl.style.display = "grid";
+            clearTimeout(showBig._t);
+            showBig._t = setTimeout(() => { bigTextEl.style.display = "none"; }, ms);
+        }
+
+        // ===== Particle burst =====
+        function burstParticles(baseX, baseY, char = "✨") {
+            const count = 22;
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement("span");
+                el.className = "particle"; el.innerText = char;
+                el.style.left = baseX + "px"; el.style.top = baseY + "px";
+                document.body.appendChild(el);
+                const angle = (Math.PI * 2 / count) * i;
+                const speed = 60 + Math.random() * 160;
+                const vx = Math.cos(angle) * speed, vy = Math.sin(angle) * speed - 120;
+                let x = baseX, y = baseY, opacity = 1;
+                function step() {
+                    x += vx * 0.022; y += vy * 0.022 + 2; opacity -= 0.025;
+                    el.style.transform = `translate(${x - baseX}px, ${y - baseY}px)`;
+                    el.style.opacity = opacity;
+                    if (opacity > 0) requestAnimationFrame(step); else el.remove();
+                }
+                requestAnimationFrame(step);
+            }
+        }
+
+        // ===== Fireworks =====
+        let fwRockets = [], fwParticles = [];
+        function launchFirework() {
+            const x = fx.width * (0.15 + Math.random() * 0.7);
+            fwRockets.push({ x, y: fx.height, vy: -(6 + Math.random() * 3), targetY: fx.height * (0.15 + Math.random() * 0.35), color: `hsl(${Math.random()*360},90%,65%)` });
+        }
+        function explode(x, y, color) {
+            for (let i = 0; i < 40; i++) {
+                const a = Math.random() * Math.PI * 2, s = 2 + Math.random() * 4;
+                fwParticles.push({ x, y, vx: Math.cos(a)*s, vy: Math.sin(a)*s, life: 1, color });
+            }
+        }
+        function fireworkLoop() {
+            fctx.clearRect(0, 0, fx.width, fx.height);
+            for (let i = fwRockets.length - 1; i >= 0; i--) {
+                const r = fwRockets[i]; r.y += r.vy;
+                fctx.beginPath(); fctx.arc(r.x, r.y, 3, 0, Math.PI*2); fctx.fillStyle = r.color; fctx.fill();
+                if (r.y <= r.targetY) { explode(r.x, r.y, r.color); fwRockets.splice(i, 1); }
+            }
+            for (let i = fwParticles.length - 1; i >= 0; i--) {
+                const p = fwParticles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.05; p.life -= 0.015;
+                fctx.globalAlpha = Math.max(p.life, 0);
+                fctx.beginPath(); fctx.arc(p.x, p.y, 2.5, 0, Math.PI*2); fctx.fillStyle = p.color; fctx.fill();
+                fctx.globalAlpha = 1;
+                if (p.life <= 0) fwParticles.splice(i, 1);
+            }
+            requestAnimationFrame(fireworkLoop);
+        }
+        function startFireworks(seconds = 6) {
+            fireworkLoop();
+            const iv = setInterval(launchFirework, 350);
+            setTimeout(() => clearInterval(iv), seconds * 1000);
+        }
+
+        // ===== Pinch detect =====
+        function pinchDetect(lm) {
+            const thumb = lm[4];
+            const tips = [lm[8], lm[12], lm[16], lm[20]];
+            const active = [];
+            for (let i = 0; i < tips.length; i++) {
+                const dx = thumb.x - tips[i].x, dy = thumb.y - tips[i].y;
+                if (Math.sqrt(dx*dx + dy*dy) < sensitivity) active.push(i);
+            }
+            return active;
+        }
+
+        // ===== Gesture mapping (each finger = different message) =====
+        // tipIdx: 0=index 食指, 1=middle 中指, 2=ring 无名指, 3=pinky 小指
+        function fire(handed, tipIdx, cx, cy) {
+            const now = performance.now();
+            if (now - lastTrigger < cooldown) return;
+            lastTrigger = now;
+            const name = nameIn.value.trim() || "you";
+            let phrase = "", emoji = "✨", soundFn = null;
+
+            if (handed === "left") {
+                if (tipIdx === 0) {
+                    // index 食指 = I love you
+                    phrase = `I love you, ${name} 💖`;
+                    emoji = "💖";
+                    soundFn = playSpark;
+                } else if (tipIdx === 2) {
+                    // ring 无名指 = very much
+                    phrase = `very much, ${name} 🌟`;
+                    emoji = "🌟";
+                    soundFn = playSpark;
+                } else if (tipIdx === 3) {
+                    // pinky 小指 = kiss
+                    phrase = "";
+                    emoji = "💋";
+                    soundFn = playKiss;
+                }
+            } else {
+                if (tipIdx === 0 || tipIdx === 1) {
+                    // index / middle
+                    phrase = `Happy birthday to you, ${name}! 🎂`;
+                    emoji = "🎂";
+                    soundFn = playSpark;
+                } else if (tipIdx === 3) {
+                    // pinky = bloom
+                    phrase = "";
+                    emoji = "🌸";
+                    soundFn = playBloom;
+                }
+            }
+
+            if (phrase) {
+                showBig(phrase, 2400);
+                speak(phrase.replace(/[^\x20-\x7E]/g, "").trim());
+            }
+            if (soundFn) soundFn();
+            burstParticles(cx, cy, emoji);
+        }
+
+        // ===== Wave hand to blow candles =====
+        function detectWave(lm) {
+            // use palm center (landmark 9) horizontal movement
+            const palmX = lm[9].x;
+            const now = performance.now();
+            if (lastWaveX !== null && now - lastWaveTime < 600) {
+                const dx = Math.abs(palmX - lastWaveX);
+                if (dx > 0.12) {
+                    waveCount++;
+                    if (waveCount >= 2) { blowOut(); waveCount = 0; }
+                }
+            }
+            lastWaveX = palmX; lastWaveTime = now;
+        }
+        function blowOut() {
+            if (!candlesLit) return;
+            candlesLit = false;
+            playBlow();
+            candlesEl.querySelectorAll(".flame").forEach(f => f.classList.add("out"));
+            cakeHint.innerText = "✨ You blew out the candles! Make a wish…";
+            speak("Make a wish!");
+            setTimeout(() => {
+                cakeHint.innerText = "🎆 Fireworks!";
+                startFireworks(7);
+                showBig("🎉 Happy Birthday! 🎉", 3000);
+                speak("Happy birthday to you!");
+            }, 1200);
+        }
+
+        // ===== Draw hand skeleton =====
+        const CONNECTIONS = [[0,1,2,3,4],[0,5,6,7,8],[0,9,10,11,12],[0,13,14,15,16],[0,17,18,19,20]];
+        function drawHand(landmarks) {
+            ctx.strokeStyle = "#f8b8d8"; ctx.lineWidth = 2;
+            for (const seg of CONNECTIONS) {
+                ctx.beginPath();
+                for (const i of seg) {
+                    const p = landmarks[i];
+                    const sx = (1 - p.x) * canvas.width, sy = p.y * canvas.height;
+                    if (i === seg[0]) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+                }
+                ctx.stroke();
+            }
+            ctx.fillStyle = "#ff77aa";
+            for (const p of landmarks) {
+                const sx = (1 - p.x) * canvas.width, sy = p.y * canvas.height;
+                ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI*2); ctx.fill();
+            }
+        }
+
+        function onResults(res) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if (!res.landmarks || res.landmarks.length === 0) return;
+            for (let h = 0; h < res.landmarks.length; h++) {
+                const lm = res.landmarks[h];
+                const handed = res.handedness[h][0].categoryName.toLowerCase();
+                drawHand(lm);
+                if (cakeOpen && candlesLit) { detectWave(lm); continue; }
+                const activeTips = pinchDetect(lm);
+                for (const ti of activeTips) {
+                    const tip = lm[8 + ti * 4];
+                    const tx = (1 - tip.x) * canvas.width, ty = tip.y * canvas.height;
+                    fire(handed, ti, tx, ty);
+                }
+            }
+        }
+
+        // ===== Init MediaPipe =====
+        async function initMP() {
+            setStatus("Loading hand model…");
+            const resolver = await FilesetResolver.forVisionTasks(CDN + "/wasm");
+            handLandmarker = await HandLandmarker.createFromOptions(resolver, {
+                baseOptions: { modelAssetPath: "./hand_landmarker.task", delegate: "GPU" },
+                runningMode: "VIDEO", numHands: 2,
+                minHandDetectionConfidence: 0.5, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5
+            });
+            setStatus("Model ready ✅ Pinch fingertips to trigger.");
+        }
+
+        async function startCam() {
+            if (cameraStarted) return;
+            startBtn.disabled = true;
+            setStatus("Requesting camera…");
+            try {
+                initAudio();
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false
+                });
+                video.srcObject = stream;
+                video.onloadedmetadata = () => video.play();
+                await initMP();
+                cameraStarted = true; running = true;
+                startBtn.innerText = "Camera On";
+                cakeBtn.disabled = false;
+                setStatus("Ready! Left pinch = I love you very much · Right pinch = Happy birthday to you.");
+                loop();
+            } catch (err) {
+                console.error(err);
+                setStatus("Camera failed: " + err.message);
+                startBtn.disabled = false;
+                startBtn.innerText = "Retry";
+            }
+        }
+
+        async function loop() {
+            if (!running) return;
+            if (video.readyState >= 2 && handLandmarker) {
+                handLandmarker.detectForVideo(video, performance.now(), onResults);
+            }
+            requestAnimationFrame(loop);
+        }
+
+        // ===== Cake scene =====
+        function openCake() {
+            cakeOpen = true; candlesLit = true; waveCount = 0; lastWaveX = null;
+            candlesEl.querySelectorAll(".flame").forEach(f => f.classList.remove("out"));
+            cakeHint.innerText = "Raise your hand toward the candles to blow them out…";
+            cakeScene.classList.add("show");
+            speak("Make a wish and blow out the candles!");
+        }
+        function closeCake() { cakeOpen = false; cakeScene.classList.remove("show"); }
+
+        startBtn.onclick = startCam;
+        cakeBtn.onclick = openCake;
+        document.getElementById("cakeClose").onclick = closeCake;
+        muteBtn.onclick = () => { muted = !muted; muteBtn.innerText = muted ? "Unmute" : "Mute"; };
+
+        if (window.speechSynthesis) speechSynthesis.getVoices();
+    </script>
+</body>
+</html>
